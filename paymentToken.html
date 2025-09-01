@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>نموذج دفع — تجربة</title>
+  <style>
+    :root{--bg:#f6f8fb;--card:#ffffff;--accent:#2563eb;--muted:#6b7280}
+    *{box-sizing:border-box;font-family:Inter, "Segoe UI", Tahoma, Arial, sans-serif}
+    body{background:var(--bg);margin:0;padding:32px;direction:rtl}
+    .container{max-width:760px;margin:0 auto}
+    .card{background:var(--card);border-radius:14px;padding:28px;box-shadow:0 6px 18px rgba(15,23,42,0.08)}
+    h1{margin:0 0 12px;font-size:20px}
+    p.lead{margin:0 0 18px;color:var(--muted)}
+
+    .row{display:flex;gap:12px}
+    .col{flex:1}
+    label{display:block;font-size:13px;margin-bottom:8px;color:#111827}
+    input[type="text"], input[type="tel"], input[type="number"], select{
+      width:100%;padding:12px;border-radius:8px;border:1px solid #e6e9ef;font-size:14px;background:#fff
+    }
+    .small{font-size:13px;color:var(--muted);margin-top:6px}
+    .actions{display:flex;gap:12px;align-items:center;margin-top:18px}
+    button{background:var(--accent);color:#fff;padding:12px 18px;border-radius:10px;border:0;font-weight:600;cursor:pointer}
+    button.secondary{background:#fff;color:var(--accent);border:1px solid #cbd5e1}
+    .muted{color:var(--muted)}
+    .summary{background:#f8fafc;padding:12px;border-radius:10px;margin-top:18px}
+    .notice{margin-top:14px;padding:10px;border-radius:8px;background:#fffbeb;color:#92400e}
+
+    /* responsive */
+    @media (max-width:600px){.row{flex-direction:column}}
+
+    /* subtle branding */
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#4f46e5,#06b6d4);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+
+    .spinner{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,255,255,0.3);border-top-color:#fff;animation:spin 1s linear infinite;display:inline-block;vertical-align:middle}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h1>منصة دفع — تجربة الدفع</h1>
+          <p class="lead">قم بإدخال بيانات الدفع أدناه. هذه صفحة جاهزة للتخصيص والربط مع PSP أو API خاص بك.</p>
+        </div>
+      </div>
+
+      <form id="paymentForm" autocomplete="off">
+        <div class="row" style="margin-top:18px">
+          <div class="col">
+            <label for="merchant">التاجر</label>
+            <select id="merchant">
+              <option value="demo">متجر تجريبي — اسم التاجر</option>
+            </select>
+            <div class="small">يمكنك تغيير اسم التاجر أو تمرير قيمة عبر API</div>
+          </div>
+          <div class="col">
+            <label for="amount">المبلغ (EGP)</label>
+            <input id="amount" type="number" min="1" step="0.01" value="250" />
+          </div>
+        </div>
+
+        <div style="margin-top:14px">
+          <label for="customerName">اسم العميل</label>
+          <input id="customerName" type="text" placeholder="أدخل اسم العميل" />
+        </div>
+
+        <div style="margin-top:14px">
+          <label for="phone">رقم الهاتف</label>
+          <input id="phone" type="tel" placeholder="01xxxxxxxxx" />
+          <div class="small">يُستخدم للـ SMS/إشعارات وربط المحفظة (اختياري)</div>
+        </div>
+
+        <div style="margin-top:14px">
+          <label>طريقة الدفع</label>
+          <div class="row">
+            <div class="col"><button type="button" class="secondary" id="payCardBtn">دفع بالبطاقة</button></div>
+            <div class="col"><button type="button" id="payLinkBtn">إنشاء رابط دفع</button></div>
+          </div>
+        </div>
+
+        <div class="summary" id="summary">
+          <div><strong>تفاصيل السداد</strong></div>
+          <div style="margin-top:8px">المبلغ: <span id="sumAmount">100</span> EGP</div>
+          <div class="small">عند الضغط على "دفع بالبطاقة" يتم إرسال طلب إلى مزود الدفع (PSP) — استبدل الرابط داخل الكود.</div>
+        </div>
+
+        <div class="actions">
+          <button id="submitBtn" type="submit">ادفع الآن</button>
+          <button type="button" class="secondary" id="resetBtn">تفريغ الحقول</button>
+          <div id="status" class="muted" style="margin-inline-start:auto"></div>
+        </div>
+
+        <div class="notice" id="noteArea" style="display:none"></div>
+      </form>
+
+      <div style="margin-top:18px;color:var(--muted);font-size:13px">
+        <strong>تعليمات التكامل</strong>
+        <ul>
+          <li>احفظ ملف HTML محلياً وافتحه في المتصفح لاختباره.</li>
+          <li>استبدل قيمة <code>PAYMENT_PROVIDER_URL</code> بالـ endpoint الخاص بـ PSP أو API الباك-أند لديك.</li>
+          <li>هذه الصفحة تبعث طلبات <code>fetch</code> وهمية — قم بربطها مع كود السيرفر لاستقبال وإنشاء جلسات الدفع الحقيقية.</li>
+          <li>راجع قسم <em>webhooks</em> في السيرفر لتحديث حالة العملية بعد استقبال callback من PSP.</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // --- إعدادات سريعة: استبدل هذا بالرابط الحقيقي لـ PSP أو API باك-أند ---
+    const PAYMENT_PROVIDER_URL = 'https://example.com/api/payments/create'; // <-- ضع هنا endpoint حقيقي
+    const MERCHANT_ID = 'demo';
+
+    const amountInput = document.getElementById('amount');
+    const sumAmount = document.getElementById('sumAmount');
+    const paymentForm = document.getElementById('paymentForm');
+    const statusEl = document.getElementById('status');
+    const noteArea = document.getElementById('noteArea');
+    const submitBtn = document.getElementById('submitBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const payCardBtn = document.getElementById('payCardBtn');
+    const payLinkBtn = document.getElementById('payLinkBtn');
+
+    function showStatus(text, isError=false){
+      statusEl.textContent = text;
+      statusEl.style.color = isError ? '#b91c1c' : 'inherit';
+    }
+
+    amountInput.addEventListener('input', ()=> sumAmount.textContent = parseFloat(amountInput.value || 0).toFixed(2));
+
+    resetBtn.addEventListener('click', ()=>{
+      paymentForm.reset(); amountInput.value = 100; sumAmount.textContent = '100'; showStatus('تم تفريغ الحقول'); noteArea.style.display='none';
+    });
+
+    // زر إنشاء رابط دفع وهمي
+    payLinkBtn.addEventListener('click', async ()=>{
+      const payload = buildPayload('link');
+      noteArea.style.display='block'; noteArea.textContent = 'جاري إنشاء رابط...';
+
+      try {
+        // محاكاة طلب إلى API: استبدل هذا بـ fetch(PAYMENT_PROVIDER_URL)
+        await sleep(900);
+        const fakeLink = 'https://pay.example.com/invoice/abc123';
+        noteArea.innerHTML = `تم إنشاء رابط الدفع: \n<a href="${fakeLink}" target="_blank">${fakeLink}</a>`;
+        showStatus('رابط الدفع جاهز');
+      } catch(err){
+        noteArea.textContent = 'فشل إنشاء الرابط'; showStatus('خطأ أثناء إنشاء الرابط', true);
+      }
+    });
+
+    payCardBtn.addEventListener('click', ()=> showStatus('اختر "ادفع الآن" لإرسال طلب الدفع عبر البطاقة'));
+
+    paymentForm.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const payload = buildPayload('card');
+      submitBtn.disabled = true; submitBtn.innerHTML = 'جاري المعالجة <span class="spinner"></span>';
+      showStatus(''); noteArea.style.display='none';
+
+      try{
+        // هنا تضع fetch إلى الباك-أند أو PSP
+        // مثال: const resp = await fetch(PAYMENT_PROVIDER_URL, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+        await sleep(1200); // محاكاة معالجة
+
+        // محاكاة استجابة ناجحة
+        const fakeResponse = { ok:true, redirectUrl: 'https://fato.me/v/IP727LA' };
+        if(fakeResponse.ok && fakeResponse.redirectUrl){
+          // افتح صفحة الدفع الحقيقية أو tokenized checkout
+          window.open(fakeResponse.redirectUrl, '_blank');
+          noteArea.style.display='block'; noteArea.textContent = 'تم إنشاء جلسة الدفع. سيتم فتح صفحة الدفع في نافذة جديدة.';
+          showStatus('تم إرسال الطلب، تفقد صفحة الدفع.', false);
+        } else {
+          throw new Error('payment_failed');
+        }
+
+      } catch(err){
+        console.error(err);
+        noteArea.style.display='block'; noteArea.textContent = 'حدث خطأ أثناء محاولة إنشاء الدفع. افحص الكونسول.';
+        showStatus('فشل في إرسال طلب الدفع', true);
+      } finally{
+        submitBtn.disabled = false; submitBtn.innerHTML = 'ادفع الآن';
+      }
+    });
+
+    function buildPayload(method){
+      return {
+        merchantId: MERCHANT_ID,
+        method,
+        amount: parseFloat(amountInput.value || 0).toFixed(2),
+        currency: 'EGP',
+        customer: {
+          name: document.getElementById('customerName').value || 'زبون',
+          phone: document.getElementById('phone').value || ''
+        },
+        meta: { source: 'hosted-html-demo' }
+      };
+    }
+
+    function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+  </script>
+</body>
+</html>
